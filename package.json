@@ -1,0 +1,15 @@
+{
+  "name": "test-cypress",
+  "version": "1.0.0",
+  "description": "Cypress test project",
+  "scripts": {
+    "test": "cypress run",
+    "test:newsletter": "cypress run --spec 'cypress/e2e/newsletter*.cy.js'",
+    "test:open": "cypress open",
+    "serve": "http-server -p 8000 --cors"
+  },
+  "devDependencies": {
+    "cypress": "^13.0.0",
+    "http-server": "^14.1.1"
+  }
+}

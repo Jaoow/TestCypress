@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Integração - Newsletter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                fontFamily: {
+                    'sans': ['Inter', 'sans-serif']
+                }
+            }
+        }
+    </script>
+    <style>
+        #feedback-message {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen font-sans">
+
+    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
+
+        <h1 class="text-2xl font-bold mb-6 text-center text-gray-800">
+            Subscreva a nossa Newsletter
+        </h1>
+
+        <form id="newsletter-form">
+            <label for="email-input" class="block text-sm font-medium text-gray-700 mb-2">
+                Endereço de E-mail
+            </label>
+
+            <!-- O input que o Cypress irá preencher -->
+            <input type="email" id="email-input" placeholder="o.seu.email@exemplo.com" required
+                class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                data-cy="newsletter-email-input">
+
+            <!-- O botão que o Cypress irá clicar -->
+            <button type="submit"
+                class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold mt-4 shadow-md hover:bg-blue-700 transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                data-cy="newsletter-submit-button">
+                Subscrever
+            </button>
+
+        </form>
+
+        <!-- A mensagem de feedback que o Cypress irá verificar -->
+        <div id="feedback-message" class="p-4 rounded-lg mt-6 text-center font-medium"
+            data-cy="newsletter-feedback-message">
+            <!-- O conteúdo (sucesso ou erro) será injetado aqui via JS -->
+        </div>
+
+    </div>
+
+    <script>
+        const newsletterForm = document.getElementById('newsletter-form');
+        const emailInput = document.getElementById('email-input');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+        newsletterForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const email = emailInput.value;
+
+            // Limpar mensagens de feedback anteriores
+            feedbackMessage.style.display = 'none';
+            feedbackMessage.classList.remove('bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+
+            try {
+                // Fazer a chamada de API (que o cy.intercept irá apanhar)
+                // Esta é a integração que queremos testar!
+                const response = await fetch('/api/newsletter', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email: email })
+                });
+
+                // Ler a resposta da API (mesmo que seja um erro HTTP)
+                const data = await response.json();
+
+                // Lidar com a RESPOSTA DA API e atualizar a UI
+
+                if (response.ok) {
+                    // --- Cenário de SUCESSO 
+                    // Esta é a mensagem que o seu teste 'newsletter_success.cy.js' procura
+                    feedbackMessage.textContent = 'Obrigado por se cadastrar!';
+                    feedbackMessage.classList.add('bg-green-100', 'text-green-800');
+
+                } else {
+                    // --- Cenário de ERRO (Status 4xx ou 5xx)
+                    // O teste 'newsletter-error.cy.js' simula este cenário.
+                    // Usamos a mensagem de erro vinda da API (simulada)
+                    feedbackMessage.textContent = data.error || 'Ocorreu um erro. Tente novamente.';
+                    feedbackMessage.classList.add('bg-red-100', 'text-red-800');
+                }
+
+            } catch (error) {
+                // Lidar com erros de rede (ex: falha ao fazer o fetch)
+                feedbackMessage.textContent = 'Erro de rede. Verifique a sua conexão.';
+                feedbackMessage.classList.add('bg-red-100', 'text-red-800');
+            }
+
+            // Mostrar a mensagem de feedback
+            feedbackMessage.style.display = 'block';
+        });
+    </script>
+</body>
+</html>
